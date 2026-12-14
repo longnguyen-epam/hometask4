@@ -1,0 +1,281 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Cart API",
+    "description": "Shopping carts of the online store. A cart is identified by a key chosen by the client.",
+    "version": "1.0"
+  },
+  "paths": {
+    "/api/v1/carts/{cartKey}": {
+      "get": {
+        "tags": [
+          "Carts"
+        ],
+        "summary": "Gets a cart: its key and its items.",
+        "parameters": [
+          {
+            "name": "cartKey",
+            "in": "path",
+            "description": "Unique cart key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no cart with this key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/carts/{cartKey}/items": {
+      "post": {
+        "tags": [
+          "Carts"
+        ],
+        "summary": "Adds an item to a cart. Creates the cart if it does not exist yet.",
+        "parameters": [
+          {
+            "name": "cartKey",
+            "in": "path",
+            "description": "Unique cart key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemModel"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemModel"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemModel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The item was added.",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "The item is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/carts/{cartKey}/items/{itemId}": {
+      "delete": {
+        "tags": [
+          "Carts"
+        ],
+        "summary": "Deletes an item from a cart.",
+        "parameters": [
+          {
+            "name": "cartKey",
+            "in": "path",
+            "description": "Unique cart key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "description": "Id of the item to delete.",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The item was deleted.",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "The cart or the item does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CartItemModel": {
+        "required": [
+          "id",
+          "name",
+          "price",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Id of the item (the catalog product id). Must be positive.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Item name. Required."
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional absolute URL of the item image."
+          },
+          "imageAltText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional alternative text for the image."
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Price of one item. Not negative.",
+            "format": "double"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many items. Must be positive. Adding an item that is already in the cart increases its quantity.",
+            "format": "int32"
+          }
+        },
+        "description": "An item in a cart."
+      },
+      "CartModel": {
+        "required": [
+          "key",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique cart key, chosen by the client."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemModel"
+            },
+            "description": "Items in the cart."
+          }
+        },
+        "description": "A cart: its key and its items."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Carts"
+    }
+  ]
+}

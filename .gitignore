@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# LiteDB file created by CartService.Api at run time
+carting.db
+carting-log.db

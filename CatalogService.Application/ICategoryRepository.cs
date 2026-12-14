@@ -1,4 +1,4 @@
-﻿using CatalogService.Domain;
+using CatalogService.Domain;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,6 +11,6 @@ namespace CatalogService.Application
         Task<List<Category>> ListAsync();
         Task AddAsync(Category category);
         Task UpdateAsync(Category category);
-        Task DeleteAsync(int id);
+        Task<bool> DeleteAsync(int id);
     }
 }

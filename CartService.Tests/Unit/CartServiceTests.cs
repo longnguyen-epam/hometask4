@@ -33,14 +33,23 @@ namespace CartService.Tests.Unit
         }
 
         [Fact]
-        public void AddItem_increases_quantity_when_item_is_already_in_cart()
+        public void AddItem_adds_quantity_and_takes_newest_details_when_item_is_already_in_cart()
         {
             var cart = new Cart { Id = "cart-1", Items = [Item(quantity: 2)] };
             _repository.Get("cart-1").Returns(cart);
 
-            _service.AddItem("cart-1", Item(quantity: 3));
+            _service.AddItem("cart-1", new CartItem
+            {
+                Id = 1, Name = "Book (2nd ed.)", Price = 12m, Quantity = 3,
+                ImageUrl = "https://img.example.com/book2.png", ImageAltText = "New cover",
+            });
 
-            cart.Items.ShouldHaveSingleItem().Quantity.ShouldBe(5);
+            var item = cart.Items.ShouldHaveSingleItem();
+            item.Quantity.ShouldBe(5);
+            item.Name.ShouldBe("Book (2nd ed.)");
+            item.Price.ShouldBe(12m);
+            item.ImageUrl.ShouldBe("https://img.example.com/book2.png");
+            item.ImageAltText.ShouldBe("New cover");
             _repository.Received(1).Save(cart);
         }
 
@@ -63,10 +72,19 @@ namespace CartService.Tests.Unit
             var cart = new Cart { Id = "cart-1", Items = [Item(1), Item(2)] };
             _repository.Get("cart-1").Returns(cart);
 
-            _service.RemoveItem("cart-1", 1);
+            _service.RemoveItem("cart-1", 1).ShouldBeTrue();
 
             cart.Items.ShouldHaveSingleItem().Id.ShouldBe(2);
             _repository.Received(1).Save(cart);
+        }
+
+        [Fact]
+        public void RemoveItem_returns_false_when_item_is_not_in_cart()
+        {
+            _repository.Get("cart-1").Returns(new Cart { Id = "cart-1", Items = [Item(1)] });
+
+            _service.RemoveItem("cart-1", 99).ShouldBeFalse();
+            _repository.DidNotReceiveWithAnyArgs().Save(default!);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using CatalogService.Application;
+using CatalogService.Application;
 using CatalogService.Domain;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -27,12 +27,18 @@ namespace CatalogService.Infrastructure
             await db.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        // Two statements in one transaction: either the subcategories are re-parented AND the category is deleted, or nothing changes.
+        public async Task<bool> DeleteAsync(int id)
         {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
             await db.Categories
                 .Where(c => c.ParentCategoryId == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.ParentCategoryId, (int?)null));
-            await db.Categories.Where(c => c.Id == id).ExecuteDeleteAsync();
+            var deleted = await db.Categories.Where(c => c.Id == id).ExecuteDeleteAsync() > 0;
+
+            await transaction.CommitAsync();
+            return deleted;
         }
     }
 }

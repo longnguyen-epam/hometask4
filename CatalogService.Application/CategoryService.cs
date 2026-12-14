@@ -1,4 +1,4 @@
-﻿using CatalogService.Domain;
+using CatalogService.Domain;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -17,26 +17,41 @@ namespace CatalogService.Application
             await categories.AddAsync(category);
         }
 
-        public async Task UpdateAsync(Category category)
+        // Returns false when the category does not exist.
+        public async Task<bool> UpdateAsync(Category category)
         {
+            if (await categories.GetAsync(category.Id) is null) return false;
+
             await ValidateAsync(category);
             await categories.UpdateAsync(category);
+            return true;
         }
 
         // Products of the category are deleted by the database (cascade); subcategories become root categories.
-        public Task DeleteAsync(int id) => categories.DeleteAsync(id);
+        public Task<bool> DeleteAsync(int id) => categories.DeleteAsync(id);
 
         private async Task ValidateAsync(Category category)
         {
-            if (string.IsNullOrWhiteSpace(category.Name)) throw new ArgumentException("Name is required.", nameof(category));
-            if (category.Name.Length > 50) throw new ArgumentException("Name max length is 50.", nameof(category));
-            if (category.ImageUrl is not null && !Uri.IsWellFormedUriString(category.ImageUrl, UriKind.Absolute))
-                throw new ArgumentException("Image URL must be absolute.", nameof(category));
+            Validate.Name(category.Name, nameof(category));
+            Validate.OptionalAbsoluteUrl(category.ImageUrl, nameof(category));
+            await ValidateParentAsync(category);
+        }
 
-            if (category.ParentCategoryId is int parentId)
+        // The parent must exist, and must not be the category itself or one of its descendants:
+        // walking up from the new parent must never reach the category (that would be a cycle A → B → C → A).
+        private async Task ValidateParentAsync(Category category)
+        {
+            if (category.ParentCategoryId is not int parentId) return;
+
+            var ancestor = await categories.GetAsync(parentId)
+                ?? throw new ArgumentException("Parent category not found.", nameof(category));
+
+            while (ancestor is not null)
             {
-                if (parentId == category.Id) throw new ArgumentException("Category cannot be its own parent.", nameof(category));
-                if (await categories.GetAsync(parentId) is null) throw new ArgumentException("Parent category not found.", nameof(category));
+                if (ancestor.Id == category.Id)
+                    throw new ArgumentException("A category cannot be its own parent or the parent of its ancestor.", nameof(category));
+
+                ancestor = ancestor.ParentCategoryId is int nextId ? await categories.GetAsync(nextId) : null;
             }
         }
     }

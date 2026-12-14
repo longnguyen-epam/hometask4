@@ -47,5 +47,28 @@ namespace CatalogService.Tests.Unit
             await Should.ThrowAsync<ArgumentException>(() => _service.AddAsync(Product(categoryId: 99)));
             await _products.DidNotReceiveWithAnyArgs().AddAsync(default!);
         }
+
+        [Fact]
+        public async Task ListAsync_turns_page_number_into_skip_and_take()
+        {
+            _products.ListAsync(1, 20, 10).Returns([Product()]);
+            _products.CountAsync(1).Returns(21);
+
+            var page = await _service.ListAsync(categoryId: 1, page: 3, pageSize: 10);
+
+            page.Items.ShouldHaveSingleItem();
+            page.TotalPages.ShouldBe(3);
+            page.HasPrevious.ShouldBeTrue();
+            page.HasNext.ShouldBeFalse();
+        }
+
+        [Theory]
+        [InlineData(0, 10)]
+        [InlineData(1, 0)]
+        [InlineData(1, 101)]
+        public async Task ListAsync_rejects_page_out_of_range(int page, int pageSize)
+        {
+            await Should.ThrowAsync<ArgumentOutOfRangeException>(() => _service.ListAsync(null, page, pageSize));
+        }
     }
 }
