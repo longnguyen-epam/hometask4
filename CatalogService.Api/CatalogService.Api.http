@@ -1,0 +1,30 @@
+@host = http://localhost:5101/api/v1
+
+GET {{host}}/categories
+
+###
+POST {{host}}/categories
+Content-Type: application/json
+
+{ "name": "Books", "imageUrl": "https://img.example.com/books.png" }
+
+###
+GET {{host}}/categories/1
+
+###
+POST {{host}}/products
+Content-Type: application/json
+
+{ "name": "Clean Code", "description": "<b>Classic</b>", "categoryId": 1, "price": 39.99, "amount": 3 }
+
+###
+GET {{host}}/products?categoryId=1&page=1&pageSize=10
+
+###
+PUT {{host}}/products/1
+Content-Type: application/json
+
+{ "name": "Clean Code (2nd ed.)", "categoryId": 1, "price": 44.99, "amount": 5 }
+
+###
+DELETE {{host}}/categories/1

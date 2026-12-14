@@ -1,0 +1,17 @@
+@host = http://localhost:5102/api
+
+POST {{host}}/v1/carts/cart-1/items
+Content-Type: application/json
+
+{ "id": 42, "name": "Clean Code", "price": 39.99, "quantity": 1 }
+
+###
+# v1: the cart model (key + items)
+GET {{host}}/v1/carts/cart-1
+
+###
+# v2: only the list of items
+GET {{host}}/v2/carts/cart-1
+
+###
+DELETE {{host}}/v1/carts/cart-1/items/42
